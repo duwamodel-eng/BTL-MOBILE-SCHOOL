@@ -1,10 +1,15 @@
-
+import { useDispatch } from 'react-redux';
+import { AppDispatch } from '../../redux/store';
+import { addToCart } from '../../redux/slices/cartSlice';
+import { getFoods } from '../../services/foodService';
 import React, { useCallback, useState } from 'react';
 import {
+  Alert,
   View,
   Text,
   StyleSheet,
   ScrollView,
+  TouchableOpacity,
   useWindowDimensions,
 } from 'react-native';
 
@@ -16,7 +21,7 @@ import {
 } from '@react-navigation/native';
 
 import { Order } from '../../types/Order';
-import { getOrderById } from '../../services/orderService';
+import { cancelOrder, getOrderById } from '../../services/orderService';
 
 type OrderDetailRoute = RouteProp<
   { OrderDetail: { order: Order } },
@@ -52,12 +57,45 @@ const steps = [
 ];
 
 export default function OrderDetailScreen() {
+
+  const dispatch = useDispatch<AppDispatch>();
+
+const handleReorder = async () => {
+  try {
+    const allFoods = await getFoods();
+    let addedCount = 0;
+
+    foods.forEach((item) => {
+      const matchedFood = allFoods.find((f) => f.id === item.foodId && f.isAvailable);
+      if (matchedFood) {
+        for (let i = 0; i < item.quantity; i++) {
+          dispatch(addToCart(matchedFood));
+        }
+        addedCount += item.quantity;
+      }
+    });
+
+    if (addedCount === 0) {
+      Alert.alert('Thông báo', 'Các món trong đơn này hiện đã tạm hết hàng!');
+      return;
+    }
+
+    Alert.alert(
+      'Đã thêm vào giỏ!',
+      `Đã đưa ${addedCount} món từ đơn cũ vào Giỏ hàng để bạn đặt lại.`
+    );
+  } catch {
+    Alert.alert('Lỗi', 'Không thể tải thông tin món để đặt lại.');
+  }
+};
+
   const route = useRoute<OrderDetailRoute>();
 
   const { width } = useWindowDimensions();
   const isTablet = width >= 700;
 
   const [order, setOrder] = useState(route.params.order);
+  const [cancelling, setCancelling] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -94,10 +132,41 @@ export default function OrderDetailScreen() {
   const cancelled = order.status === 'Cancelled';
   const unknownStatus = currentStep === -1 && !cancelled;
 
+  // Chỉ cho phép hủy khi đơn hàng đang ở trạng thái Pending (chưa xác nhận)
+  const canCancel = order.status === 'Pending';
+
+  const handleCancelOrder = () => {
+    if (!canCancel || cancelling) return;
+
+    Alert.alert(
+      'Xác nhận hủy đơn',
+      'Bạn có chắc chắn muốn hủy đơn hàng này không?',
+      [
+        { text: 'Không', style: 'cancel' },
+        {
+          text: 'Hủy đơn',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setCancelling(true);
+              const updatedOrder = await cancelOrder(order.id);
+              setOrder(updatedOrder);
+              Alert.alert('Thành công', 'Đơn hàng của bạn đã được hủy.');
+            } catch (error) {
+              Alert.alert('Lỗi', 'Không thể hủy đơn hàng lúc này. Vui lòng thử lại!');
+            } finally {
+              setCancelling(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   return (
     <SafeAreaView
       style={styles.container}
-      edges={['top', 'bottom']}
+      edges={['top', 'bottom', 'left', 'right']}
     >
       <ScrollView
         contentContainerStyle={[
@@ -249,6 +318,43 @@ export default function OrderDetailScreen() {
             })
           )}
         </View>
+
+        {/* Nút Hủy đơn hàng */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          disabled={!canCancel || cancelling}
+          onPress={handleCancelOrder}
+          style={[
+            styles.cancelButton,
+            (!canCancel || cancelling) && styles.cancelButtonDisabled,
+          ]}
+        >
+          <Text
+            style={[
+              styles.cancelButtonText,
+              (!canCancel || cancelling) && styles.cancelButtonTextDisabled,
+            ]}
+          >
+            {cancelling
+              ? 'Đang hủy đơn...'
+              : cancelled
+              ? 'Đơn hàng đã hủy'
+              : 'Hủy đơn hàng'}
+          </Text>
+        </TouchableOpacity>
+
+        {(cancelled || order.status === 'Completed') && (
+       <TouchableOpacity
+         activeOpacity={0.8}
+         onPress={handleReorder}
+         style={[styles.cancelButton, { marginTop: 12, backgroundColor: '#2E9D50' }]}
+       >
+         <Text style={styles.cancelButtonText}>
+           🔄 Đặt lại đơn này
+         </Text>
+       </TouchableOpacity>
+     )}
+
       </ScrollView>
     </SafeAreaView>
   );
@@ -386,5 +492,23 @@ const styles = StyleSheet.create({
     color: '#2E9D50',
     fontWeight: 'bold',
     fontSize: 15,
+  },
+  cancelButton: {
+    marginTop: 22,
+    backgroundColor: '#E84C3D',
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  cancelButtonDisabled: {
+    backgroundColor: '#CCCCCC',
+  },
+  cancelButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  cancelButtonTextDisabled: {
+    color: '#777777',
   },
 });

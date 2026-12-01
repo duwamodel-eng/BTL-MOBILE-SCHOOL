@@ -1,4 +1,3 @@
-
 import React from 'react';
 import {
   View,
@@ -13,17 +12,12 @@ import {
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 
 import { Food } from '../../types/Food';
 import { addToCart } from '../../redux/slices/cartSlice';
-import { AppDispatch } from '../../redux/store';
-
-import { useSelector } from 'react-redux';
-import { RootState } from '../../redux/store';
-import {
-  toggleFavorite,
-} from '../../redux/slices/favoriteSlice';
+import { AppDispatch, RootState } from '../../redux/store';
+import { toggleFavorite } from '../../redux/slices/favoriteSlice';
 import { saveFavorites } from '../../services/favoriteService';
 
 type FoodDetailRoute = RouteProp<
@@ -60,8 +54,9 @@ export default function FoodDetailScreen() {
     );
   };
 
-  const { width } = useWindowDimensions();
-  const isTablet = width >= 700;
+  const { width, height } = useWindowDimensions();
+  const isWide = width >= 600;
+  const isCompactLandscape = width > height && height < 500;
 
   const handleAddToCart = () => {
     if (!food.isAvailable) return;
@@ -75,75 +70,149 @@ export default function FoodDetailScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <SafeAreaView
+      style={styles.container}
+      edges={['top', 'bottom', 'left', 'right']}
+    >
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          isCompactLandscape && { padding: 10, paddingBottom: 10 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
         <TouchableOpacity
-          style={styles.backButton}
+          style={[
+            styles.backButton,
+            isCompactLandscape && { marginBottom: 6 },
+          ]}
           onPress={() => navigation.goBack()}
         >
           <Text style={styles.backText}>‹ Quay lại</Text>
         </TouchableOpacity>
 
-        <View style={[styles.main, isTablet && styles.tabletMain]}>
+        <View style={[styles.main, isWide && styles.tabletMain]}>
           <Image
             source={{ uri: food.image }}
-            style={[styles.image, isTablet && styles.tabletImage]}
+            style={[
+              styles.image,
+              isWide && styles.tabletImage,
+              isCompactLandscape && {
+                width: '42%',
+                height: Math.max(190, height - 85),
+              },
+            ]}
             resizeMode="cover"
           />
 
-          <View style={styles.details}>
+          <View
+            style={[
+              styles.details,
+              isCompactLandscape && { padding: 12 },
+            ]}
+          >
             <Text style={styles.category}>{food.category}</Text>
-
-            <Text style={styles.name}>{food.name}</Text>
-
-            <View style={styles.ratingRow}>
-              <Text style={styles.rating}>⭐ {food.rating}/5</Text>
-              <Text style={styles.sold}>Đã bán {food.sold}</Text>
-            </View>
-
-            <Text style={styles.price}>
-              {food.price.toLocaleString('vi-VN')}đ
-            </Text>
-
-            <View style={styles.divider} />
-
-            <Text style={styles.heading}>Mô tả món ăn</Text>
-
-            <Text style={styles.description}>
-              {food.description}
-            </Text>
 
             <Text
               style={[
-                styles.availability,
-                !food.isAvailable && styles.unavailable,
+                styles.name,
+                isCompactLandscape && { fontSize: 18, marginTop: 2 },
               ]}
+              numberOfLines={1}
             >
-              {food.isAvailable ? '● Còn hàng' : '● Hết hàng'}
+              {food.name}
             </Text>
 
-            <TouchableOpacity
+            <View
               style={[
-                styles.button,
-                !food.isAvailable && styles.disabledButton,
+                styles.ratingRow,
+                isCompactLandscape && { marginTop: 4 },
               ]}
-              disabled={!food.isAvailable}
-              onPress={handleAddToCart}
             >
-              <Text style={styles.buttonText}>
-                {food.isAvailable
-                  ? 'THÊM VÀO GIỎ HÀNG'
-                  : 'MÓN ĂN TẠM HẾT'}
+              <Text style={styles.rating}>⭐ {food.rating}/5</Text>
+              <Text style={styles.sold}>Đã bán {food.sold}</Text>
+              <Text
+                style={[
+                  styles.availability,
+                  { marginTop: 0 },
+                  !food.isAvailable && styles.unavailable,
+                ]}
+              >
+                {food.isAvailable ? '● Còn hàng' : '● Hết hàng'}
               </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.favoriteButton}
-              onPress={handleToggleFavorite}
+            </View>
+
+            <Text
+              style={[
+                styles.price,
+                isCompactLandscape && { fontSize: 19, marginTop: 6 },
+              ]}
             >
-              <Text style={styles.favoriteButtonText}>
-                {isFavorite ? '♥ ĐÃ YÊU THÍCH' : '♡ THÊM VÀO YÊU THÍCH'}
-              </Text>
-            </TouchableOpacity>
+              {food.price.toLocaleString('vi-VN')}đ
+            </Text>
+
+            <View
+              style={[
+                styles.divider,
+                isCompactLandscape && { marginVertical: 8 },
+              ]}
+            />
+
+            <Text
+              style={[
+                styles.description,
+                isCompactLandscape && { fontSize: 13, lineHeight: 18 },
+              ]}
+              numberOfLines={isCompactLandscape ? 2 : undefined}
+            >
+              {food.description}
+            </Text>
+
+            <View
+              style={
+                isCompactLandscape
+                  ? { flexDirection: 'row', gap: 8, marginTop: 10 }
+                  : undefined
+              }
+            >
+              <TouchableOpacity
+                style={[
+                  styles.button,
+                  isCompactLandscape && { flex: 1, marginTop: 0, padding: 10 },
+                  !food.isAvailable && styles.disabledButton,
+                ]}
+                disabled={!food.isAvailable}
+                onPress={handleAddToCart}
+              >
+                <Text
+                  style={[
+                    styles.buttonText,
+                    isCompactLandscape && { fontSize: 13 },
+                  ]}
+                >
+                  {food.isAvailable
+                    ? 'THÊM VÀO GIỎ'
+                    : 'TẠM HẾT'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.favoriteButton,
+                  isCompactLandscape && { flex: 1, marginTop: 0, padding: 10 },
+                ]}
+                onPress={handleToggleFavorite}
+              >
+                <Text
+                  style={[
+                    styles.favoriteButtonText,
+                    isCompactLandscape && { fontSize: 13 },
+                  ]}
+                >
+                  {isFavorite ? '♥ ĐÃ THÍCH' : '♡ YÊU THÍCH'}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -185,7 +254,7 @@ const styles = StyleSheet.create({
   },
   tabletImage: {
     width: '50%',
-    height: 420,
+    height: 360,
   },
   details: {
     padding: 18,
@@ -193,18 +262,20 @@ const styles = StyleSheet.create({
   },
   category: {
     color: '#888888',
-    fontSize: 14,
+    fontSize: 13,
   },
   name: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#222222',
-    marginTop: 8,
+    marginTop: 6,
   },
   ratingRow: {
     flexDirection: 'row',
-    gap: 20,
-    marginTop: 12,
+    flexWrap: 'wrap',
+    gap: 14,
+    marginTop: 10,
+    alignItems: 'center',
   },
   rating: {
     color: '#E89B00',
@@ -215,39 +286,33 @@ const styles = StyleSheet.create({
   },
   price: {
     color: '#E84C3D',
-    fontSize: 25,
+    fontSize: 24,
     fontWeight: 'bold',
-    marginTop: 18,
+    marginTop: 14,
   },
   divider: {
     height: 1,
     backgroundColor: '#EEEEEE',
-    marginVertical: 18,
-  },
-  heading: {
-    fontSize: 17,
-    fontWeight: 'bold',
-    marginBottom: 8,
+    marginVertical: 14,
   },
   description: {
     fontSize: 15,
-    lineHeight: 23,
+    lineHeight: 22,
     color: '#666666',
   },
   availability: {
     color: '#2E9D50',
     fontWeight: 'bold',
-    marginTop: 18,
   },
   unavailable: {
     color: '#D32F2F',
   },
   button: {
     backgroundColor: '#E84C3D',
-    padding: 16,
+    padding: 15,
     borderRadius: 10,
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: 18,
   },
   disabledButton: {
     backgroundColor: '#AAAAAA',
@@ -263,9 +328,8 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 10,
     alignItems: 'center',
-    marginTop: 18,
+    marginTop: 12,
   },
-
   favoriteButtonText: {
     color: '#E84C3D',
     fontWeight: 'bold',

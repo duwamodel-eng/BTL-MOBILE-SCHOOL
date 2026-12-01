@@ -18,3 +18,10 @@ export const getOrderById = async (id: string): Promise<Order> => {
   const response = await api.get<Order>(`/orders/${id}`);
   return response.data;
 };
+
+export const cancelOrder = async (id: string): Promise<Order> => {
+  const response = await api.put<Order>(`/orders/${id}`, {
+    status: 'Cancelled',
+  });
+  return response.data;
+};
