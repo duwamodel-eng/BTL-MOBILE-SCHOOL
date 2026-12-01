@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Image,
   ActivityIndicator,
   StyleSheet,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
@@ -32,6 +33,22 @@ interface ChatMessage {
 export default function ChatbotScreen() {
   const navigation = useNavigation<any>();
 
+  const scrollViewRef = useRef<any>(null);
+
+const scrollToBottom = () => {
+  requestAnimationFrame(() => {
+    scrollViewRef.current?.scrollToEnd({ animated: true });
+  });
+  setTimeout(() => {
+    scrollViewRef.current?.scrollToEnd({ animated: true });
+  }, 250);
+};
+
+useEffect(() => {
+  const showSub = Keyboard.addListener('keyboardDidShow', scrollToBottom);
+  return () => showSub.remove();
+}, []);
+
   const [foods, setFoods] = useState<Food[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -52,6 +69,10 @@ export default function ChatbotScreen() {
   useEffect(() => {
     loadFoods();
   }, []);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, loading]);
 
   const loadFoods = async () => {
     try {
@@ -107,6 +128,8 @@ export default function ChatbotScreen() {
       };
 
       setMessages((prev) => [...prev, botMessage]);
+
+      scrollToBottom();
 
     } catch (error) {
       console.log('Lỗi tải dữ liệu Chatbot:', error);
@@ -228,6 +251,8 @@ export default function ChatbotScreen() {
 
         {/* Chat messages */}
         <ScrollView
+          ref={scrollViewRef}
+          onContentSizeChange={scrollToBottom}
           style={styles.chatArea}
           contentContainerStyle={styles.chatContent}
           keyboardShouldPersistTaps="handled"
@@ -256,6 +281,7 @@ export default function ChatbotScreen() {
             style={styles.input}
             value={input}
             onChangeText={setInput}
+            onFocus={scrollToBottom}
             placeholder="Nhập câu hỏi của bạn..."
             placeholderTextColor="#999"
             multiline

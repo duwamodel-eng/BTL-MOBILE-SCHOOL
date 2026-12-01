@@ -1,5 +1,6 @@
 
 import React from 'react';
+import {SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text } from 'react-native';
 
@@ -13,7 +14,12 @@ import FavoriteScreen from '../screens/favorite/FavoriteScreen';
 const Tab = createBottomTabNavigator();
 
 export default function TabNavigator() {
+
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 10);
+
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF' }} edges={['left', 'right']}>
     <Tab.Navigator
       initialRouteName="Trang chủ"
       screenOptions={{
@@ -24,11 +30,12 @@ export default function TabNavigator() {
           fontSize: 12,
           fontWeight: '600',
         },
+        tabBarHideOnKeyboard: true,
         tabBarStyle: {
-          height: 60,
-          paddingBottom: 8,
-          paddingTop: 5,
-        },
+       height: 58 + bottomPadding,
+       paddingBottom: bottomPadding,
+       paddingTop: 6,
+     },
       }}
     >
       <Tab.Screen
@@ -80,6 +87,7 @@ export default function TabNavigator() {
         }}
       />
     </Tab.Navigator>
+    </SafeAreaView>
   );
 }
 
