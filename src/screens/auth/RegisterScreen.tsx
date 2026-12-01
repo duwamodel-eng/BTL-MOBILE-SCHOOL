@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -29,6 +29,7 @@ import {
 } from '../../utils/validation';
 export default function RegisterScreen() {
   const navigation = useNavigation<any>();
+  const scrollViewRef = useRef<any>(null);
   const { width } = useWindowDimensions();
   const isTablet = width >= 700;
 
@@ -127,10 +128,11 @@ export default function RegisterScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <KeyboardAvoidingView
         style={styles.keyboard}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          ref={scrollViewRef}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: 40 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -191,6 +193,7 @@ export default function RegisterScreen() {
               placeholderTextColor="#999999"
               value={address}
               onChangeText={setAddress}
+              onFocus={() => setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 150)}
               editable={!loading}
             />
             <Text style={styles.label}>Số điện thoại</Text>
@@ -203,6 +206,7 @@ export default function RegisterScreen() {
               maxLength={10}
               value={phone}
               onChangeText={(value) => setPhone(value.replace(/\D/g, ''))}
+              onFocus={() => setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 150)}
               editable={!loading}
             />
 

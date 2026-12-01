@@ -12,6 +12,7 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
+  useWindowDimensions
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -31,6 +32,8 @@ interface ChatMessage {
 }
 
 export default function ChatbotScreen() {
+  const { width, height } = useWindowDimensions();
+
   const navigation = useNavigation<any>();
 
   const scrollViewRef = useRef<any>(null);
@@ -228,12 +231,13 @@ useEffect(() => {
     </View>
   );
 
-  return (
-    <SafeAreaView style={styles.container}>
+return (
+    <SafeAreaView style={styles.container} edges={['top']}>
       <KeyboardAvoidingView
+        key={`${width}-${height}`}
         style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={90}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
       >
         {/* Header */}
         <View style={styles.header}>
